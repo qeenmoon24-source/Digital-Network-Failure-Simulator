@@ -2,12 +2,15 @@
 #include <vector>
 #include <queue>
 #include <string>
+#include <memory>
+#include <utility>
 
 using namespace std;
 
-// ==============================
-// Device Class
-// ==============================
+// =====================================
+// Base Class: Device
+// =====================================
+
 class Device {
 
 private:
@@ -24,22 +27,24 @@ public:
         active = true;
     }
 
-    // Get device ID
-    int getId() {
+    // Virtual Destructor
+    virtual ~Device() {
+    }
+
+    // Getters
+    int getId() const {
         return id;
     }
 
-    // Get device name
-    string getName() {
+    string getName() const {
         return name;
     }
 
-    // Check device status
-    bool isActive() {
+    bool isActive() const {
         return active;
     }
 
-    // Simulate device failure
+    // Device failure
     void fail() {
         active = false;
     }
@@ -48,11 +53,84 @@ public:
     void restore() {
         active = true;
     }
+
+    // Virtual Function
+    virtual void displayInfo() const {
+        cout << "ID: " << id
+             << " | Name: " << name;
+    }
 };
 
-// ==============================
+// =====================================
+// Derived Class: Computer
+// =====================================
+
+class Computer : public Device {
+
+public:
+
+    Computer(int id, string name)
+        : Device(id, name) {
+    }
+
+    void displayInfo() const override {
+        cout << "Computer - ";
+        Device::displayInfo();
+
+        cout << " | Status: "
+             << (isActive() ? "Active" : "Failed")
+             << endl;
+    }
+};
+
+// =====================================
+// Derived Class: Router
+// =====================================
+
+class Router : public Device {
+
+public:
+
+    Router(int id, string name)
+        : Device(id, name) {
+    }
+
+    void displayInfo() const override {
+        cout << "Router - ";
+        Device::displayInfo();
+
+        cout << " | Status: "
+             << (isActive() ? "Active" : "Failed")
+             << endl;
+    }
+};
+
+// =====================================
+// Derived Class: Server
+// =====================================
+
+class Server : public Device {
+
+public:
+
+    Server(int id, string name)
+        : Device(id, name) {
+    }
+
+    void displayInfo() const override {
+        cout << "Server - ";
+        Device::displayInfo();
+
+        cout << " | Status: "
+             << (isActive() ? "Active" : "Failed")
+             << endl;
+    }
+};
+
+// =====================================
 // Connection Class
-// ==============================
+// =====================================
+
 class Connection {
 
 private:
@@ -61,90 +139,118 @@ private:
 
 public:
 
+    // Constructor
     Connection(int f, int t) {
         from = f;
         to = t;
     }
 
-    int getFrom() {
+    // Getters
+    int getFrom() const {
         return from;
     }
 
-    int getTo() {
+    int getTo() const {
         return to;
     }
 };
 
-// ==============================
-// Network Class
-// ==============================
+// =====================================
+// Network Management Class
+// =====================================
+
 class Network {
 
 private:
-    vector<Device> devices;
+    vector<unique_ptr<Device>> devices;
     vector<Connection> connections;
 
 public:
 
-    // Add new device
-    void addDevice(Device d) {
-        devices.push_back(d);
+    // Function Overloading - Version 1
+    void addDevice(unique_ptr<Device> d) {
+        devices.push_back(move(d));
     }
 
-    // Add connection
+    // Function Overloading - Version 2
+    void addDevice(int id, string name, string type) {
+
+        if (type == "Router") {
+            addDevice(unique_ptr<Device>(
+                new Router(id, name)));
+        }
+        else if (type == "Server") {
+            addDevice(unique_ptr<Device>(
+                new Server(id, name)));
+        }
+        else {
+            addDevice(unique_ptr<Device>(
+                new Computer(id, name)));
+        }
+    }
+
+    // Add Connection - Version 1
     void addConnection(int from, int to) {
         connections.push_back(Connection(from, to));
     }
 
-    // Find device by ID
-    int findDevice(int id) {
+    // Add Connection - Version 2
+    void addConnection(Connection c) {
+        connections.push_back(c);
+    }
+
+    // Find Device
+    int findDevice(int id) const {
+
         for (int i = 0; i < devices.size(); i++) {
-            if (devices[i].getId() == id) {
+
+            if (devices[i]->getId() == id) {
                 return i;
             }
         }
+
         return -1;
     }
 
-    // Display devices
-    void showDevices() {
-        for (int i = 0; i < devices.size(); i++) {
+    // Display All Devices
+    void showDevices() const {
 
-            cout << devices[i].getId() << " - "
-                 << devices[i].getName() << " : ";
-
-            if (devices[i].isActive())
-                cout << "Active";
-            else
-                cout << "Failed";
-
-            cout << endl;
+        for (const auto& d : devices) {
+            d->displayInfo();
         }
     }
 
-    // Simulate failure
+    // Simulate Device Failure
     void failDevice(int id) {
+
         int index = findDevice(id);
 
         if (index != -1) {
-            devices[index].fail();
-            cout << "Device " << id << " failed!" << endl;
+
+            devices[index]->fail();
+
+            cout << "Device "
+                 << id << " failed!" << endl;
         }
         else {
-            cout << "Device not found!" << endl;
+            cout << "Device Not Found!" << endl;
         }
     }
 
-    // Restore device
+    // Restore Device
     void restoreDevice(int id) {
+
         int index = findDevice(id);
 
         if (index != -1) {
-            devices[index].restore();
-            cout << "Device " << id << " restored!" << endl;
+
+            devices[index]->restore();
+
+            cout << "Device "
+                 << id << " restored!" << endl;
         }
         else {
-            cout << "Device not found!" << endl;
+            cout << "Device Not Found!" << endl;
         }
     }
 
@@ -153,37 +259,42 @@ public:
 
         int start = findDevice(startID);
 
-        if (start == -1 || !devices[start].isActive()) {
-            cout << "Invalid starting device!" << endl;
+        if (start == -1 ||
+            !devices[start]->isActive()) {
+
+            cout << "Invalid Starting Device!"
+                 << endl;
             return;
         }
 
         vector<bool> visited(devices.size(), false);
+
         queue<int> q;
 
         visited[start] = true;
         q.push(start);
 
-        cout << "Connected devices: ";
+        cout << "Connected Devices: ";
 
         while (!q.empty()) {
 
             int current = q.front();
             q.pop();
 
-            cout << devices[current].getId() << " ";
+            cout << devices[current]->getId() << " ";
 
             for (int i = 0; i < connections.size(); i++) {
 
                 int nextID = -1;
 
                 if (connections[i].getFrom() ==
-                    devices[current].getId()) {
+                    devices[current]->getId()) {
 
                     nextID = connections[i].getTo();
                 }
+
                 else if (connections[i].getTo() ==
-                         devices[current].getId()) {
+                         devices[current]->getId()) {
 
                     nextID = connections[i].getFrom();
                 }
@@ -191,7 +302,7 @@ public:
                 int next = findDevice(nextID);
 
                 if (next != -1 &&
-                    devices[next].isActive() &&
+                    devices[next]->isActive() &&
                     !visited[next]) {
 
                     visited[next] = true;
@@ -202,12 +313,14 @@ public:
 
         cout << endl;
 
-        cout << "Disconnected devices: ";
+        cout << "Disconnected Devices: ";
 
         for (int i = 0; i < devices.size(); i++) {
 
-            if (devices[i].isActive() && !visited[i]) {
-                cout << devices[i].getId() << " ";
+            if (devices[i]->isActive() &&
+                !visited[i]) {
+
+                cout << devices[i]->getId() << " ";
             }
         }
 
@@ -215,28 +328,36 @@ public:
     }
 };
 
-// ==============================
+// =====================================
 // Main Function
-// ==============================
+// =====================================
+
 int main() {
 
     Network network;
 
-    // Create devices
-    network.addDevice(Device(1, "Computer"));
-    network.addDevice(Device(2, "Router"));
-    network.addDevice(Device(3, "Server"));
-    network.addDevice(Device(4, "Router 2"));
-    network.addDevice(Device(5, "Computer 2"));
+    // Create Devices
+    network.addDevice(1, "Computer", "Computer");
+    network.addDevice(2, "Router", "Router");
+    network.addDevice(3, "Server", "Server");
 
-    // Connect devices
-    network.addConnection(1, 2);
+    // Using overloaded addDevice
+    network.addDevice(
+        unique_ptr<Device>(new Router(4, "Router 2")));
+
+    network.addDevice(
+        unique_ptr<Device>(new Computer(5, "Computer 2")));
+
+    // Connect Devices
+    network.addConnection(Connection(1, 2));
     network.addConnection(2, 3);
     network.addConnection(1, 4);
     network.addConnection(4, 3);
     network.addConnection(3, 5);
 
-    cout << "\n===== DIGITAL NETWORK FAILURE SIMULATOR =====\n";
+    cout << "\n====================================\n";
+    cout << " DIGITAL NETWORK FAILURE SIMULATOR\n";
+    cout << "====================================\n";
 
     cout << "\n1. Normal Network:\n";
     network.showDevices();
@@ -262,7 +383,9 @@ int main() {
     cout << "\n8. BFS After Recovery:\n";
     network.BFS(1);
 
-    cout << "\n===== SIMULATION FINISHED =====\n";
+    cout << "\n====================================\n";
+    cout << " SIMULATION FINISHED\n";
+    cout << "====================================\n";
 
     return 0;
 }
