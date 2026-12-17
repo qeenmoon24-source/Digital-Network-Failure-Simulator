@@ -1,3 +1,4 @@
+
 #include <iostream>
 #include <vector>
 #include <queue>
@@ -20,18 +21,14 @@ private:
 
 public:
 
-    // Constructor
     Device(int i, string n) {
         id = i;
         name = n;
         active = true;
     }
 
-    // Virtual Destructor
-    virtual ~Device() {
-    }
+    virtual ~Device() {}
 
-    // Getters
     int getId() const {
         return id;
     }
@@ -44,17 +41,14 @@ public:
         return active;
     }
 
-    // Device failure
     void fail() {
         active = false;
     }
 
-    // Restore device
     void restore() {
         active = true;
     }
 
-    // Virtual Function
     virtual void displayInfo() const {
         cout << "ID: " << id
              << " | Name: " << name;
@@ -70,8 +64,7 @@ class Computer : public Device {
 public:
 
     Computer(int id, string name)
-        : Device(id, name) {
-    }
+        : Device(id, name) {}
 
     void displayInfo() const override {
         cout << "Computer - ";
@@ -92,8 +85,7 @@ class Router : public Device {
 public:
 
     Router(int id, string name)
-        : Device(id, name) {
-    }
+        : Device(id, name) {}
 
     void displayInfo() const override {
         cout << "Router - ";
@@ -114,8 +106,7 @@ class Server : public Device {
 public:
 
     Server(int id, string name)
-        : Device(id, name) {
-    }
+        : Device(id, name) {}
 
     void displayInfo() const override {
         cout << "Server - ";
@@ -139,13 +130,11 @@ private:
 
 public:
 
-    // Constructor
     Connection(int f, int t) {
         from = f;
         to = t;
     }
 
-    // Getters
     int getFrom() const {
         return from;
     }
@@ -162,17 +151,18 @@ public:
 class Network {
 
 private:
+
     vector<unique_ptr<Device>> devices;
     vector<Connection> connections;
 
 public:
 
-    // Function Overloading - Version 1
+    // Function Overloading 1
     void addDevice(unique_ptr<Device> d) {
         devices.push_back(move(d));
     }
 
-    // Function Overloading - Version 2
+    // Function Overloading 2
     void addDevice(int id, string name, string type) {
 
         if (type == "Router") {
@@ -189,12 +179,12 @@ public:
         }
     }
 
-    // Add Connection - Version 1
+    // Add Connection 1
     void addConnection(int from, int to) {
         connections.push_back(Connection(from, to));
     }
 
-    // Add Connection - Version 2
+    // Add Connection 2
     void addConnection(Connection c) {
         connections.push_back(c);
     }
@@ -212,7 +202,7 @@ public:
         return -1;
     }
 
-    // Display All Devices
+    // Display Devices
     void showDevices() const {
 
         for (const auto& d : devices) {
@@ -220,7 +210,7 @@ public:
         }
     }
 
-    // Simulate Device Failure
+    // Simulate Failure
     void failDevice(int id) {
 
         int index = findDevice(id);
@@ -255,15 +245,21 @@ public:
     }
 
     // BFS Algorithm
-    void BFS(int startID) {
+    void BFS() {
 
-        int start = findDevice(startID);
+        int start = -1;
 
-        if (start == -1 ||
-            !devices[start]->isActive()) {
+        // Find first active device
+        for (int i = 0; i < devices.size(); i++) {
 
-            cout << "Invalid Starting Device!"
-                 << endl;
+            if (devices[i]->isActive()) {
+                start = i;
+                break;
+            }
+        }
+
+        if (start == -1) {
+            cout << "No Active Devices!" << endl;
             return;
         }
 
@@ -341,7 +337,6 @@ int main() {
     network.addDevice(2, "Router", "Router");
     network.addDevice(3, "Server", "Server");
 
-    // Using overloaded addDevice
     network.addDevice(
         unique_ptr<Device>(new Router(4, "Router 2")));
 
@@ -363,25 +358,39 @@ int main() {
     network.showDevices();
 
     cout << "\n2. BFS Before Failure:\n";
-    network.BFS(1);
+    network.BFS();
 
+    // User chooses device
+    int failedID;
+
+    cout << "\nEnter Device ID to Fail (1-5): ";
+    cin >> failedID;
+
+    while (failedID < 1 || failedID > 5) {
+
+        cout << "Invalid ID! Enter a number from 1 to 5: ";
+        cin >> failedID;
+    }
+
+    // Fail selected device
     cout << "\n3. Simulating Device Failure:\n";
-    network.failDevice(2);
+    network.failDevice(failedID);
 
     cout << "\n4. Network After Failure:\n";
     network.showDevices();
 
     cout << "\n5. BFS After Failure:\n";
-    network.BFS(1);
+    network.BFS();
 
+    // Restore selected device
     cout << "\n6. Restoring Device:\n";
-    network.restoreDevice(2);
+    network.restoreDevice(failedID);
 
     cout << "\n7. Network After Recovery:\n";
     network.showDevices();
 
     cout << "\n8. BFS After Recovery:\n";
-    network.BFS(1);
+    network.BFS();
 
     cout << "\n====================================\n";
     cout << " SIMULATION FINISHED\n";
